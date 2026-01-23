@@ -30,11 +30,11 @@
       "icon": "speaker.svg"
     },
     {
-      "name": "pause",
-      "title": "Pause",
-      "description": "Pause playback",
+      "name": "play-pause",
+      "title": "Play/Pause",
+      "description": "Toggle playback",
       "mode": "no-view",
-      "icon": "pause.svg"
+      "icon": "play.svg"
     },
     {
       "name": "next-track",

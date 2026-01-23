@@ -22,8 +22,8 @@ declare namespace Preferences {
   export type NowPlaying = ExtensionPreferences & {}
   /** Preferences accessible in the `select-device` command */
   export type SelectDevice = ExtensionPreferences & {}
-  /** Preferences accessible in the `pause` command */
-  export type Pause = ExtensionPreferences & {}
+  /** Preferences accessible in the `play-pause` command */
+  export type PlayPause = ExtensionPreferences & {}
   /** Preferences accessible in the `next-track` command */
   export type NextTrack = ExtensionPreferences & {}
   /** Preferences accessible in the `previous-track` command */
@@ -37,8 +37,8 @@ declare namespace Arguments {
   export type NowPlaying = {}
   /** Arguments passed to the `select-device` command */
   export type SelectDevice = {}
-  /** Arguments passed to the `pause` command */
-  export type Pause = {}
+  /** Arguments passed to the `play-pause` command */
+  export type PlayPause = {}
   /** Arguments passed to the `next-track` command */
   export type NextTrack = {}
   /** Arguments passed to the `previous-track` command */
