@@ -2,6 +2,14 @@ import { Action, ActionPanel, Icon, List, showToast, Toast } from "@raycast/api"
 import { useEffect, useState } from "react";
 import { sonosService, type PlaylistItem } from "./sonos-service";
 
+async function safeToast(options: Toast.Options): Promise<Toast | null> {
+  try {
+    return await showToast(options);
+  } catch {
+    return null;
+  }
+}
+
 export default function PlayFavorite() {
   const [favorites, setFavorites] = useState<PlaylistItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -17,28 +25,30 @@ export default function PlayFavorite() {
       setFavorites(items);
 
       if (items.length === 0) {
-        showToast({ style: Toast.Style.Animated, title: "No favorites found" });
+        await safeToast({ style: Toast.Style.Animated, title: "No favorites found" });
       }
     } catch (error) {
-      showToast({ style: Toast.Style.Failure, title: "Failed to load favorites", message: String(error) });
+      await safeToast({ style: Toast.Style.Failure, title: "Failed to load favorites", message: String(error) });
     } finally {
       setIsLoading(false);
     }
   }
 
   async function playFavorite(favorite: PlaylistItem) {
-    const toast = await showToast({ style: Toast.Style.Animated, title: "Starting playback..." });
+    const toast = await safeToast({ style: Toast.Style.Animated, title: "Starting playback..." });
 
     const success = await sonosService.playUri(favorite.uri, favorite.metadata);
 
-    if (success) {
-      toast.style = Toast.Style.Success;
-      toast.title = "Now playing";
-      toast.message = favorite.title;
-    } else {
-      toast.style = Toast.Style.Failure;
-      toast.title = "Playback failed";
-      toast.message = "Could not start favorite";
+    if (toast) {
+      if (success) {
+        toast.style = Toast.Style.Success;
+        toast.title = "Now playing";
+        toast.message = favorite.title;
+      } else {
+        toast.style = Toast.Style.Failure;
+        toast.title = "Playback failed";
+        toast.message = "Could not start favorite";
+      }
     }
   }
 
