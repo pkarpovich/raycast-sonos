@@ -1,0 +1,19 @@
+[tools]
+node = "24"
+pnpm = "10"
+
+[tasks.dev]
+description = "Start Raycast extension in development mode"
+run = "pnpm dev"
+
+[tasks.lint]
+description = "Run linter"
+run = "pnpm lint"
+
+[tasks.fix]
+description = "Fix lint issues"
+run = "pnpm fix-lint"
+
+[tasks.build]
+description = "Build extension for production"
+run = "pnpm build"
