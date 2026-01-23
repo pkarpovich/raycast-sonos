@@ -75,7 +75,7 @@
     "typescript": "^5.8.3"
   },
   "scripts": {
-    "build": "ray build",
+    "build": "ray build -o dist",
     "dev": "ray develop",
     "fix-lint": "ray lint --fix",
     "lint": "ray lint",

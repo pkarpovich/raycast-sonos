@@ -27,9 +27,7 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Build extension
-        run: |
-          pnpm build
-          ls -la dist/
+        run: pnpm build
 
       - name: Create release archive
         run: |
