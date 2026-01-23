@@ -1,27 +1,27 @@
-import { Action, ActionPanel, Detail, Icon, showToast, Toast } from "@raycast/api";
-import { useEffect, useState } from "react";
+import { Action, ActionPanel, Detail, Icon, Toast } from "@raycast/api";
+import { useCallback, useEffect, useState } from "react";
 import { sonosService, type CurrentTrack } from "./sonos-service";
+import { safeToast } from "./utils";
 
-async function safeToast(options: Toast.Options): Promise<void> {
-  try {
-    await showToast(options);
-  } catch {
-    // Ignore - Toast API not available in background
+function buildMarkdown(track: CurrentTrack | null, deviceName: string, isPlaying: boolean, playState: string): string {
+  if (!track) {
+    return `# Nothing Playing\n\nNo track is currently playing on **${deviceName}**.\n\n**Status:** ${playState}`;
   }
+
+  const lines = [`# ${track.title || "Unknown Track"}`];
+  if (track.artist) lines.push(`**Artist:** ${track.artist}`);
+  if (track.album) lines.push(`**Album:** ${track.album}`);
+  if (track.albumArtUri) lines.push(`![Album Art](${track.albumArtUri})`);
+  lines.push("---", `**Device:** ${deviceName}`, `**Status:** ${isPlaying ? "Playing" : "Paused"}`);
+  return lines.join("\n\n");
 }
 
-export default function NowPlaying() {
+export default function NowPlaying(): JSX.Element {
   const [track, setTrack] = useState<CurrentTrack | null>(null);
   const [playState, setPlayState] = useState<string>("STOPPED");
   const [isLoading, setIsLoading] = useState(true);
 
-  useEffect(() => {
-    loadNowPlaying();
-    const interval = setInterval(loadNowPlaying, 5000);
-    return () => clearInterval(interval);
-  }, []);
-
-  async function loadNowPlaying() {
+  const loadNowPlaying = useCallback(async () => {
     try {
       const [currentTrack, state] = await Promise.all([
         sonosService.getCurrentTrack(),
@@ -34,43 +34,26 @@ export default function NowPlaying() {
     } finally {
       setIsLoading(false);
     }
-  }
+  }, []);
 
-  async function togglePlayPause() {
+  const togglePlayPause = useCallback(async () => {
     const success = await sonosService.togglePlayPause();
     if (success) {
       await loadNowPlaying();
-    } else {
-      await safeToast({ style: Toast.Style.Failure, title: "Failed to toggle playback" });
+      return;
     }
-  }
+    await safeToast({ style: Toast.Style.Failure, title: "Failed to toggle playback" });
+  }, [loadNowPlaying]);
+
+  useEffect(() => {
+    loadNowPlaying();
+    const interval = setInterval(loadNowPlaying, 5000);
+    return () => clearInterval(interval);
+  }, [loadNowPlaying]);
 
   const isPlaying = playState === "PLAYING" || playState === "TRANSITIONING";
   const deviceName = sonosService.getDevice()?.Name || "Unknown Device";
-
-  const markdown = track
-    ? `
-# ${track.title || "Unknown Track"}
-
-${track.artist ? `**Artist:** ${track.artist}` : ""}
-
-${track.album ? `**Album:** ${track.album}` : ""}
-
-${track.albumArtUri ? `![Album Art](${track.albumArtUri})` : ""}
-
----
-
-**Device:** ${deviceName}
-
-**Status:** ${isPlaying ? "Playing" : "Paused"}
-`
-    : `
-# Nothing Playing
-
-No track is currently playing on **${deviceName}**.
-
-**Status:** ${playState}
-`;
+  const markdown = buildMarkdown(track, deviceName, isPlaying, playState);
 
   return (
     <Detail

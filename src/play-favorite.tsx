@@ -1,24 +1,13 @@
-import { Action, ActionPanel, Icon, List, showToast, Toast } from "@raycast/api";
-import { useEffect, useState } from "react";
+import { Action, ActionPanel, Icon, List, Toast } from "@raycast/api";
+import { useCallback, useEffect, useState } from "react";
 import { sonosService, type PlaylistItem } from "./sonos-service";
+import { safeToast } from "./utils";
 
-async function safeToast(options: Toast.Options): Promise<Toast | null> {
-  try {
-    return await showToast(options);
-  } catch {
-    return null;
-  }
-}
-
-export default function PlayFavorite() {
+export default function PlayFavorite(): JSX.Element {
   const [favorites, setFavorites] = useState<PlaylistItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
-  useEffect(() => {
-    loadFavorites();
-  }, []);
-
-  async function loadFavorites() {
+  const loadFavorites = useCallback(async () => {
     setIsLoading(true);
     try {
       const items = await sonosService.getFavorites();
@@ -32,14 +21,15 @@ export default function PlayFavorite() {
     } finally {
       setIsLoading(false);
     }
-  }
+  }, []);
 
-  async function playFavorite(favorite: PlaylistItem) {
-    const toast = await safeToast({ style: Toast.Style.Animated, title: "Starting playback..." });
+  const handlePlayFavorite = useCallback(
+    (favorite: PlaylistItem) => async () => {
+      const toast = await safeToast({ style: Toast.Style.Animated, title: "Starting playback..." });
+      const success = await sonosService.playUri(favorite.uri, favorite.metadata);
 
-    const success = await sonosService.playUri(favorite.uri, favorite.metadata);
+      if (!toast) return;
 
-    if (toast) {
       if (success) {
         toast.style = Toast.Style.Success;
         toast.title = "Now playing";
@@ -49,8 +39,13 @@ export default function PlayFavorite() {
         toast.title = "Playback failed";
         toast.message = "Could not start favorite";
       }
-    }
-  }
+    },
+    []
+  );
+
+  useEffect(() => {
+    loadFavorites();
+  }, [loadFavorites]);
 
   return (
     <List isLoading={isLoading} searchBarPlaceholder="Search favorites...">
@@ -68,7 +63,7 @@ export default function PlayFavorite() {
             title={favorite.title}
             actions={
               <ActionPanel>
-                <Action title="Play" onAction={() => playFavorite(favorite)} icon={Icon.Play} />
+                <Action title="Play" onAction={handlePlayFavorite(favorite)} icon={Icon.Play} />
                 <Action title="Refresh" onAction={loadFavorites} icon={Icon.ArrowClockwise} />
               </ActionPanel>
             }

@@ -67,6 +67,5 @@ async function enrichDeviceWithModel(device: DiscoveredDevice): Promise<Discover
 
 function extractUuidFromService(service: Service): string | null {
   if (service.txt?.uuid) return service.txt.uuid;
-  const match = service.name.match(/RINCON_[A-F0-9]+/);
-  return match ? match[0] : null;
+  return service.name.match(/RINCON_[A-F0-9]+/)?.[0] ?? null;
 }

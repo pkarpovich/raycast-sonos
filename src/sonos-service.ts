@@ -56,17 +56,13 @@ class SonosService {
 
       const arcDevice = devices.find((d) => d.model?.toLowerCase().includes("arc"));
       ip = arcDevice?.ip || devices[0].ip;
-      console.log("Auto-selected device:", arcDevice?.name || devices[0].name, "at", ip);
     }
 
     try {
-      console.log("Initializing device at:", ip);
       this.device = new SonosDevice(ip);
       await this.device.LoadDeviceData();
-      console.log("Device loaded:", this.device.Name, "UUID:", this.device.Uuid);
       return true;
-    } catch (error) {
-      console.error("Failed to initialize device:", error);
+    } catch {
       return false;
     }
   }
@@ -75,8 +71,6 @@ class SonosService {
     if (!(await this.initialize())) return [];
 
     try {
-      console.log("Getting favorites from device:", this.device!.Name, "IP:", this.device!.Host);
-
       const result = await this.device!.ContentDirectoryService.Browse({
         ObjectID: "FV:2",
         BrowseFlag: "BrowseDirectChildren",
@@ -86,10 +80,8 @@ class SonosService {
         SortCriteria: "",
       });
 
-      console.log("Favorites result:", JSON.stringify(result, null, 2));
       return this.parseContainerResult(result);
-    } catch (error) {
-      console.error("Error fetching favorites:", error);
+    } catch {
       return [];
     }
   }
@@ -108,7 +100,6 @@ class SonosService {
 
     const items: PlaylistItem[] = [];
     const xml = this.decodeHtmlEntities(result.Result);
-
     const itemOrContainerRegex = /<(item|container)[^>]*>([\s\S]*?)<\/\1>/g;
     let match;
 
@@ -118,29 +109,23 @@ class SonosService {
 
       const idMatch = fullElement.match(/id="([^"]*)"/);
       const titleMatch = content.match(/<dc:title>([^<]*)<\/dc:title>/);
+
+      if (!idMatch || !titleMatch) continue;
+
+      const id = idMatch[1];
       const resMatch = content.match(/<res[^>]*>([^<]*)<\/res>/);
       const artMatch = content.match(/<upnp:albumArtURI>([^<]*)<\/upnp:albumArtURI>/);
+      const resMdMatch = content.match(/<r:resMD>([^<]*)<\/r:resMD>/);
 
-      if (idMatch && titleMatch) {
-        const id = idMatch[1];
-        const uri = resMatch?.[1] || `x-rincon-cpcontainer:${id}`;
-
-        const resMdMatch = content.match(/<r:resMD>([^<]*)<\/r:resMD>/);
-        const metadata = resMdMatch
-          ? this.decodeHtmlEntities(resMdMatch[1])
-          : this.buildMetadata(fullElement);
-
-        items.push({
-          id,
-          title: titleMatch[1],
-          uri,
-          albumArtUri: artMatch?.[1],
-          metadata,
-        });
-      }
+      items.push({
+        id,
+        title: titleMatch[1],
+        uri: resMatch?.[1] || `x-rincon-cpcontainer:${id}`,
+        albumArtUri: artMatch?.[1],
+        metadata: resMdMatch ? this.decodeHtmlEntities(resMdMatch[1]) : this.buildMetadata(fullElement),
+      });
     }
 
-    console.log(`Parsed ${items.length} items`);
     return items;
   }
 
@@ -154,12 +139,7 @@ class SonosService {
     const decodedUri = this.decodeHtmlEntities(uri);
     const decodedMetadata = metadata ? this.decodeHtmlEntities(metadata) : "";
 
-    console.log("Playing URI:", decodedUri);
-    console.log("Metadata length:", decodedMetadata.length);
-
-    const isContainer = decodedUri.startsWith("x-rincon-cpcontainer:");
-
-    if (isContainer) {
+    if (decodedUri.startsWith("x-rincon-cpcontainer:")) {
       return this.playContainer(decodedUri, decodedMetadata);
     }
 
@@ -167,8 +147,7 @@ class SonosService {
       await this.device!.SetAVTransportURI(decodedUri, decodedMetadata);
       await this.device!.Play();
       return true;
-    } catch (error) {
-      console.error("Play error with SetAVTransportURI:", error);
+    } catch {
       return this.playContainer(decodedUri, decodedMetadata);
     }
   }
@@ -176,10 +155,7 @@ class SonosService {
   private extractSpotifyUri(containerUri: string): string | null {
     const decoded = decodeURIComponent(containerUri);
     const match = decoded.match(/spotify:(track|album|playlist|artist|user:[^:]+:playlist):([a-zA-Z0-9]+)/);
-    if (match) {
-      return `spotify:${match[1]}:${match[2]}`;
-    }
-    return null;
+    return match ? `spotify:${match[1]}:${match[2]}` : null;
   }
 
   private async playContainer(uri: string, metadata: string): Promise<boolean> {
@@ -187,22 +163,18 @@ class SonosService {
 
     const spotifyUri = this.extractSpotifyUri(uri);
     if (spotifyUri) {
-      console.log("Extracted Spotify URI:", spotifyUri);
       try {
         await coordinator.AVTransportService.RemoveAllTracksFromQueue({ InstanceID: 0 });
         await coordinator.AddUriToQueue(spotifyUri);
         await coordinator.SwitchToQueue();
         await coordinator.Play();
         return true;
-      } catch (error) {
-        console.error("Spotify playback via AddUriToQueue failed:", error);
+      } catch {
       }
     }
 
-    console.log("Trying direct container playback with metadata...");
     try {
       await coordinator.AVTransportService.RemoveAllTracksFromQueue({ InstanceID: 0 });
-
       await coordinator.AVTransportService.AddURIToQueue({
         InstanceID: 0,
         EnqueuedURI: uri,
@@ -210,12 +182,10 @@ class SonosService {
         DesiredFirstTrackNumberEnqueued: 0,
         EnqueueAsNext: true,
       });
-
       await coordinator.SwitchToQueue();
       await coordinator.Play();
       return true;
-    } catch (error) {
-      console.error("Container playback failed:", error);
+    } catch {
       return false;
     }
   }

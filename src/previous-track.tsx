@@ -1,12 +1,7 @@
 import { showHUD } from "@raycast/api";
 import { sonosService } from "./sonos-service";
 
-export default async function PreviousTrack() {
+export default async function PreviousTrack(): Promise<void> {
   const success = await sonosService.previous();
-
-  if (success) {
-    await showHUD("Previous track");
-  } else {
-    await showHUD("Failed to go back");
-  }
+  await showHUD(success ? "Previous track" : "Failed to go back");
 }
