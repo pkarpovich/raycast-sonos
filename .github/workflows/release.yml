@@ -34,7 +34,7 @@ jobs:
           mkdir raycast-sonos
           cp package.json raycast-sonos/
           cp -r assets raycast-sonos/
-          cp -r dist raycast-sonos/
+          cp dist/*.js raycast-sonos/
           zip -r raycast-sonos-${{ github.ref_name }}.zip raycast-sonos
 
       - name: Create GitHub Release
