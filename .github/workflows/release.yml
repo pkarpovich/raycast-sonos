@@ -31,14 +31,13 @@ jobs:
 
       - name: Create release archive
         run: |
-          zip -r raycast-sonos.zip . \
-            -x ".git/*" \
-            -x ".github/*" \
-            -x "node_modules/*" \
-            -x ".DS_Store"
+          zip -r raycast-sonos-${{ github.ref_name }}.zip \
+            package.json \
+            assets \
+            dist
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          files: raycast-sonos.zip
+          files: raycast-sonos-${{ github.ref_name }}.zip
           generate_release_notes: true

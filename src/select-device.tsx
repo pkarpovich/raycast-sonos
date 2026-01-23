@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { sonosService, type DiscoveredDevice } from "./sonos-service";
 import { safeToast } from "./utils";
 
-export default function SelectDevice(): JSX.Element {
+export default function SelectDevice() {
   const [devices, setDevices] = useState<DiscoveredDevice[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [selectedUuid, setSelectedUuid] = useState<string | undefined>();

@@ -16,7 +16,7 @@ function buildMarkdown(track: CurrentTrack | null, deviceName: string, isPlaying
   return lines.join("\n\n");
 }
 
-export default function NowPlaying(): JSX.Element {
+export default function NowPlaying() {
   const [track, setTrack] = useState<CurrentTrack | null>(null);
   const [playState, setPlayState] = useState<string>("STOPPED");
   const [isLoading, setIsLoading] = useState(true);

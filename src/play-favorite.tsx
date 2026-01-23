@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { sonosService, type PlaylistItem } from "./sonos-service";
 import { safeToast } from "./utils";
 
-export default function PlayFavorite(): JSX.Element {
+export default function PlayFavorite() {
   const [favorites, setFavorites] = useState<PlaylistItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
