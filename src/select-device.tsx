@@ -1,17 +1,14 @@
-import { Action, ActionPanel, Icon, List, showToast, Toast } from "@raycast/api";
-import { useEffect, useState } from "react";
+import { Action, ActionPanel, Icon, List, Toast } from "@raycast/api";
+import { useCallback, useEffect, useState } from "react";
 import { sonosService, type DiscoveredDevice } from "./sonos-service";
+import { safeToast } from "./utils";
 
-export default function SelectDevice() {
+export default function SelectDevice(): JSX.Element {
   const [devices, setDevices] = useState<DiscoveredDevice[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [selectedUuid, setSelectedUuid] = useState<string | undefined>();
 
-  useEffect(() => {
-    loadDevices();
-  }, []);
-
-  async function loadDevices() {
+  const loadDevices = useCallback(async () => {
     setIsLoading(true);
     try {
       const [discovered, currentUuid] = await Promise.all([
@@ -21,17 +18,24 @@ export default function SelectDevice() {
       setDevices(discovered);
       setSelectedUuid(currentUuid);
     } catch (error) {
-      showToast({ style: Toast.Style.Failure, title: "Discovery failed", message: String(error) });
+      await safeToast({ style: Toast.Style.Failure, title: "Discovery failed", message: String(error) });
     } finally {
       setIsLoading(false);
     }
-  }
+  }, []);
 
-  async function selectDevice(device: DiscoveredDevice) {
-    await sonosService.setSelectedDevice(device);
-    setSelectedUuid(device.uuid);
-    showToast({ style: Toast.Style.Success, title: "Device selected", message: device.name });
-  }
+  const handleSelectDevice = useCallback(
+    (device: DiscoveredDevice) => async () => {
+      await sonosService.setSelectedDevice(device);
+      setSelectedUuid(device.uuid);
+      await safeToast({ style: Toast.Style.Success, title: "Device selected", message: device.name });
+    },
+    []
+  );
+
+  useEffect(() => {
+    loadDevices();
+  }, [loadDevices]);
 
   return (
     <List isLoading={isLoading} searchBarPlaceholder="Search devices...">
@@ -53,7 +57,7 @@ export default function SelectDevice() {
             ]}
             actions={
               <ActionPanel>
-                <Action title="Select Device" onAction={() => selectDevice(device)} icon={Icon.CheckCircle} />
+                <Action title="Select Device" onAction={handleSelectDevice(device)} icon={Icon.CheckCircle} />
                 <Action title="Refresh" onAction={loadDevices} icon={Icon.ArrowClockwise} />
               </ActionPanel>
             }

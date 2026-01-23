@@ -1,46 +1,51 @@
-import { Action, ActionPanel, Icon, List, showToast, Toast } from "@raycast/api";
-import { useEffect, useState } from "react";
+import { Action, ActionPanel, Icon, List, Toast } from "@raycast/api";
+import { useCallback, useEffect, useState } from "react";
 import { sonosService, type PlaylistItem } from "./sonos-service";
+import { safeToast } from "./utils";
 
-export default function PlayFavorite() {
+export default function PlayFavorite(): JSX.Element {
   const [favorites, setFavorites] = useState<PlaylistItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
-  useEffect(() => {
-    loadFavorites();
-  }, []);
-
-  async function loadFavorites() {
+  const loadFavorites = useCallback(async () => {
     setIsLoading(true);
     try {
       const items = await sonosService.getFavorites();
       setFavorites(items);
 
       if (items.length === 0) {
-        showToast({ style: Toast.Style.Animated, title: "No favorites found" });
+        await safeToast({ style: Toast.Style.Animated, title: "No favorites found" });
       }
     } catch (error) {
-      showToast({ style: Toast.Style.Failure, title: "Failed to load favorites", message: String(error) });
+      await safeToast({ style: Toast.Style.Failure, title: "Failed to load favorites", message: String(error) });
     } finally {
       setIsLoading(false);
     }
-  }
+  }, []);
 
-  async function playFavorite(favorite: PlaylistItem) {
-    const toast = await showToast({ style: Toast.Style.Animated, title: "Starting playback..." });
+  const handlePlayFavorite = useCallback(
+    (favorite: PlaylistItem) => async () => {
+      const toast = await safeToast({ style: Toast.Style.Animated, title: "Starting playback..." });
+      const success = await sonosService.playUri(favorite.uri, favorite.metadata);
 
-    const success = await sonosService.playUri(favorite.uri, favorite.metadata);
+      if (!toast) return;
 
-    if (success) {
-      toast.style = Toast.Style.Success;
-      toast.title = "Now playing";
-      toast.message = favorite.title;
-    } else {
-      toast.style = Toast.Style.Failure;
-      toast.title = "Playback failed";
-      toast.message = "Could not start favorite";
-    }
-  }
+      if (success) {
+        toast.style = Toast.Style.Success;
+        toast.title = "Now playing";
+        toast.message = favorite.title;
+      } else {
+        toast.style = Toast.Style.Failure;
+        toast.title = "Playback failed";
+        toast.message = "Could not start favorite";
+      }
+    },
+    []
+  );
+
+  useEffect(() => {
+    loadFavorites();
+  }, [loadFavorites]);
 
   return (
     <List isLoading={isLoading} searchBarPlaceholder="Search favorites...">
@@ -58,7 +63,7 @@ export default function PlayFavorite() {
             title={favorite.title}
             actions={
               <ActionPanel>
-                <Action title="Play" onAction={() => playFavorite(favorite)} icon={Icon.Play} />
+                <Action title="Play" onAction={handlePlayFavorite(favorite)} icon={Icon.Play} />
                 <Action title="Refresh" onAction={loadFavorites} icon={Icon.ArrowClockwise} />
               </ActionPanel>
             }

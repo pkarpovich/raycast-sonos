@@ -1,12 +1,7 @@
 import { showHUD } from "@raycast/api";
 import { sonosService } from "./sonos-service";
 
-export default async function NextTrack() {
+export default async function NextTrack(): Promise<void> {
   const success = await sonosService.next();
-
-  if (success) {
-    await showHUD("Next track");
-  } else {
-    await showHUD("Failed to skip");
-  }
+  await showHUD(success ? "Next track" : "Failed to skip");
 }
