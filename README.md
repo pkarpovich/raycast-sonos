@@ -5,32 +5,34 @@ Control your Sonos speakers and play playlists directly from Raycast with mDNS d
 ## Features
 
 - **mDNS Discovery**: Works across VLANs if your router has mDNS reflection enabled (UniFi, etc.)
-- **Play Playlists**: Browse and play your Sonos playlists
 - **Play Favorites**: Quick access to your Sonos favorites
 - **Now Playing**: View currently playing track with album art
+- **Playback Controls**: Pause, next track, previous track (no-view commands)
 - **Device Selection**: Select which Sonos speaker to control
 
 ## Commands
 
-| Command | Description |
-|---------|-------------|
-| Play Playlist | Browse and play Sonos playlists |
-| Play Favorite | Browse and play Sonos favorites |
-| Now Playing | Show currently playing track |
-| Select Device | Choose which Sonos device to control |
+| Command | Description | Mode |
+|---------|-------------|------|
+| Play Favorite | Browse and play Sonos favorites | view |
+| Now Playing | Show currently playing track | view |
+| Select Device | Choose which Sonos device to control | view |
+| Pause | Pause playback | no-view |
+| Next Track | Skip to next track | no-view |
+| Previous Track | Go to previous track | no-view |
 
 ## Installation
 
 1. Clone this repository
-2. Run `npm install`
-3. Run `npm run dev` to start development mode
+2. Run `pnpm install`
+3. Run `pnpm dev` to start development mode
 4. Open Raycast and search for "Sonos"
 
 ## Setup
 
 1. Run **Select Device** to discover and select your Sonos speaker
-2. Use **Play Playlist** or **Play Favorite** to start music
-3. Use **Now Playing** to see what's playing
+2. Use **Play Favorite** to browse and start music
+3. Use **Now Playing** to see what's playing and control playback
 
 ## Network Requirements
 
