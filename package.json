@@ -63,7 +63,7 @@
   "dependencies": {
     "@raycast/api": "^1.93.3",
     "@svrooij/sonos": "^2.5.0",
-    "axios": "^1.7.9",
+    "axios": "^1.13.5",
     "bonjour-service": "^1.3.0"
   },
   "devDependencies": {
